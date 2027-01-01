@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="spirit">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Spirit Sketch</title>
+<script>
+// Lets the Spirit Sketch page run on our own domain. Google sign-in details are never sent,
+// so it works the same whichever Google account someone is using.
+(function(){
+  var API='https://script.google.com/macros/s/AKfycbwtW9cyRe7pGt5_8m9aiMA7C7umjpUzilr-qWhkFnvpxAjvQ00NE8a77XJP3aZ9TP7h/exec';
+  function params(){var p={};new URLSearchParams(location.search).forEach(function(v,k){p[k]=v});return p}
+  var q=params();
+  window.SPIRIT={edit:/^[a-f0-9]{32}$/.test(q.edit||'')?q.edit:'',sketch:(q.s||'').slice(0,20),home:!!q.home,url:location.origin+location.pathname};
+  function send(fn,arg,ok,bad){
+    fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:fn,arg:arg})})
+      .then(function(r){return r.text()})
+      .then(function(t){
+        var r;try{r=JSON.parse(t)}catch(e){throw new Error(/running simultaneously/i.test(t)?'running simultaneously':'Google didn’t answer properly. Please try again.')}
+        if(r.error)throw new Error(r.error);
+        return r.ok},
+        function(){throw new Error('Couldn’t reach the poll. Check your connection and try again.')})
+      .then(ok,bad)}
+  function runner(){
+    var ok=function(){},bad=function(){},h={withSuccessHandler:function(f){ok=f;return h},withFailureHandler:function(f){bad=f;return h}};
+    ['getPoll','getHome','submitVote','admin'].forEach(function(n){h[n]=function(a){send(n,a,ok,bad)}});
+    return h}
+  window.google={script:{get run(){return runner()},history:{
+    push:function(state,p){var s=new URLSearchParams(p).toString();history.pushState(null,'',location.pathname+(s?'?'+s:''))},
+    setChangeHandler:function(f){addEventListener('popstate',function(){f({location:{parameter:params()}})})}}}};
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#17203d;--soft:#566080;--paper:#f4f6fb;--card:#fff;--line:#cfd6e6;--yes:#2438a8;--maybe:#8a4b00;--mark:#ffd23f;--bad:#a3182b;--link:#2438a8;--btn:#17203d;--onbtn:#fff}
+:root[data-theme=sunset]{--ink:#3b1524;--soft:#744656;--paper:#fff5ee;--line:#ecd0c2;--yes:#b0322b;--link:#a32a24;--mark:#ffb347;--btn:#3b1524}
+:root[data-theme=forest]{--ink:#14291f;--soft:#4b6256;--paper:#f1f6f0;--line:#c6d6c9;--yes:#1f6b3f;--link:#1a6038;--mark:#f2c230;--btn:#14291f}
+:root[data-theme=night]{color-scheme:dark;--ink:#eef1fb;--soft:#aeb8d6;--paper:#11162a;--card:#1b2240;--line:#3c4673;--yes:#4a5fe0;--link:#a9b9ff;--maybe:#ffd23f;--bad:#ff9d9d;--btn:#ffd23f;--onbtn:#17203d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:24px 16px 150px}
+.brand{font:inherit;font-weight:800;font-size:18px;display:inline-block;padding:8px 0;border:0;background:none;color:var(--ink);cursor:pointer;text-align:left}
+.brand svg{display:block;width:100%;height:8px;margin-top:-3px}
+h1{font-size:clamp(27px,6vw,38px);line-height:1.12;font-weight:800;letter-spacing:-.02em;margin:24px 0 12px;text-wrap:balance}
+p{margin:0 0 12px;max-width:60ch}
+.soft{color:var(--soft)}
+label{font-weight:600;display:block;margin:24px 0 6px}
+input{width:100%;font:inherit;padding:12px;border:1.5px solid var(--soft);border-radius:8px;background:var(--card);color:var(--ink)}
+.how{margin:24px 0 0}
+.how b{white-space:nowrap}
+section{margin-top:28px}
+.wk{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
+h2{font-size:19px;margin:0}
+.link{font:inherit;font-weight:600;color:var(--link);background:none;border:0;padding:10px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.day{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.date{line-height:1.15}.date b{display:block;font-size:20px}
+.times{display:grid;gap:8px}
+.slot{font:inherit;min-height:56px;padding:6px 4px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;line-height:1.2;touch-action:manipulation}
+.slot b{display:block;font-weight:600}
+.slot span{font-size:13px;color:var(--soft)}
+.slot:hover{border-color:var(--yes)}
+.slot[data-a=yes]{background:var(--yes);border-color:var(--yes);color:#fff}
+.slot[data-a=yes] span{color:#fff}
+.slot[data-a=maybe]{border-color:var(--maybe);background:repeating-linear-gradient(-45deg,#fff3c4 0 6px,#ffe58a 6px 8px)}
+.slot[data-a=maybe],.slot[data-a=maybe] span,.slot[data-a=maybe] small{color:#17203d}
+.slot:disabled{cursor:default;opacity:.85}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+.bar{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bar>div{max-width:648px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+#msg{line-height:1.3}#msg.err{color:var(--bad);font-weight:600}
+.go{font:inherit;font-weight:600;background:var(--btn);color:var(--onbtn);border:0;border-radius:8px;padding:13px 20px;cursor:pointer;white-space:nowrap}
+.go:disabled{opacity:.55;cursor:default}
+.saved{margin-top:24px;padding:16px;border:1.5px solid var(--yes);border-radius:8px;background:var(--card)}
+.saved input{margin-top:8px;font-size:14px}
+.hint{font-size:14px;margin:6px 0 0}
+.views{display:flex;gap:4px;margin-top:28px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.views button{flex:1;font:inherit;font-weight:600;min-height:44px;padding:6px 4px;border:0;border-radius:7px;background:none;color:var(--ink);cursor:pointer}
+.views button[aria-pressed=true]{background:var(--btn);color:var(--onbtn)}
+.face{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;color:#fff;font-size:11px;font-weight:600;font-style:normal;line-height:1;flex:none;border:2px solid var(--card)}
+.stack{display:flex;justify-content:center;align-items:center;min-height:24px;margin-top:3px;font-style:normal;font-size:12px}
+.stack .face{width:24px;height:24px;font-size:9px}
+.stack small{font-size:12px;margin-left:3px}
+.pick{display:grid;grid-template-columns:128px 1fr;gap:14px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.pick .slot{width:100%}
+.who{min-width:0}
+.who strong{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.who strong:not(:first-child){margin-top:8px}
+.who ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px}
+.who li{display:flex;align-items:center;gap:5px;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.who .none{color:var(--soft);font-size:14px;margin:0;padding-top:16px}
+@media(min-width:600px){.pick{grid-template-columns:170px 1fr;gap:20px}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.guide{font:inherit;font-weight:600;min-height:44px;padding:6px 18px;border:1.5px solid var(--ink);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+dialog{width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px;border:0;border-radius:12px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(23,32,61,.55)}
+dialog h2{font-size:23px}
+dialog h3{font-size:17px;margin:18px 0 0}
+dialog p{margin:8px 0}
+dialog ol{margin:12px 0;padding-left:22px}
+dialog li{margin-bottom:10px;padding-left:4px}
+#tip{position:fixed;border:2px solid #fff;z-index:9;max-width:260px;padding:9px 12px;border-radius:8px;background:#17203d;color:#fff;font-size:14px;line-height:1.4;pointer-events:none;box-shadow:0 4px 14px rgba(23,32,61,.28)}
+.topbtns{display:flex;gap:8px}
+.topbtns .guide{padding:6px 14px}
+dialog input{margin-bottom:14px}
+.err{color:var(--bad);font-weight:600}
+.mini{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+a.mini{display:inline-flex;align-items:center;text-decoration:none}
+.mini:hover{border-color:var(--link)}
+.mini.sure{background:#a3182b;border-color:#a3182b;color:#fff}
+.mini:disabled,.go:disabled{opacity:.55;cursor:default}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line)}
+#atabs{flex-wrap:wrap}
+#atabs button{flex:1 1 auto}
+.row .main .who b{color:var(--ink);font-size:16px}
+#admin .row .check{margin:0;align-items:flex-start}
+#admin .rem select{width:auto;flex:0 0 auto;padding:8px 10px}
+.row .main{flex:1 1 250px;min-width:0;overflow-wrap:anywhere}
+.row .main b{display:block}
+.row .main span{font-size:14px;color:var(--soft)}
+#admin select,#admin textarea{width:100%;font:inherit;padding:12px;border:1.5px solid var(--soft);border-radius:8px;background:var(--card);color:var(--ink)}
+#admin textarea{min-height:110px;resize:vertical}
+#admin label{margin:16px 0 6px}
+#admin h2{margin-bottom:8px}
+.check[hidden]{display:none!important}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;margin:8px 0 0;font-weight:400}
+.check input{width:20px;height:20px;flex:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px;align-items:end}
+#astat{position:fixed;z-index:5;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:12px 18px;border:1.5px solid var(--ink);border-radius:8px;background:var(--card);font-weight:600;box-shadow:0 4px 14px rgba(23,32,61,.28)}
+#astat:empty{display:none}
+#report{white-space:pre-wrap;font:inherit;margin:0 0 12px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow-wrap:anywhere}
+.card{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.card .link{font-size:20px;font-weight:800;line-height:1.25;text-align:left;padding:4px 0;overflow-wrap:anywhere}
+.card p{margin:6px 0 0}
+#home,#gate,#admin{max-width:680px}
+#res{margin-top:32px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#res h3{font-size:15px;margin:18px 0 4px}
+#res p{margin:4px 0 0}
+#res ol{list-style:none;margin:0;padding:0}
+#res li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+#res li b{font-weight:600;white-space:nowrap}
+.voter{border-top:1px solid var(--line)}
+.voter summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 0;cursor:pointer;list-style:none}
+.voter summary::-webkit-details-marker{display:none}
+.voter summary>span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25;font-weight:600}
+.voter small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+.voter summary::after{content:"";width:8px;height:8px;margin:0 5px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}
+.voter[open] summary::after{transform:rotate(-135deg)}
+.voter div{padding:0 0 12px 36px;font-size:14px}
+@media(min-width:960px){main{max-width:1072px}.bar>div{max-width:1040px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;align-items:start}
+#res{position:sticky;top:16px;margin-top:24px;max-height:calc(100vh - 116px);overflow:auto}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+  <button class="brand" id="brand" type="button" data-tip="Goes to the home page with every Sketch.">Spirit Sketch
+    <svg viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5C22 1 38 7 58 4s38-2 60 0" fill="none" stroke="#ffd23f" stroke-width="3.5" stroke-linecap="round"/></svg>
+  </button>
+  <div class="topbtns">
+    <button class="guide" id="adminbtn" type="button" data-tip="For the organizer only. It needs the admin password.">Admin</button>
+    <button class="guide" id="guide" type="button" data-tip="Opens a quick explanation of how this page works.">Guide</button>
+  </div>
+  </div>
+  <h1 id="title" data-tip="This is the event you’re voting on.">Loading the poll…</h1>
+  <div id="home" hidden></div>
+  <form id="gate" hidden>
+    <p>This Sketch is private. Enter its password to see the times and vote.</p>
+    <label for="gpass">Sketch password</label>
+    <input id="gpass" type="password" autocomplete="off" data-tip="Ask the person who sent you this link for the password.">
+    <p class="err" id="gerr" role="alert"></p>
+    <div class="tools"><button class="go" id="ggo" type="submit">Open Sketch</button></div>
+  </form>
+  <div id="body" hidden>
+    <p id="desc"></p>
+    <p class="soft" id="meta" data-tip="The time zone, the last day to vote, and how many people have voted so far."></p>
+    <div class="tools"><button class="mini" id="shbtn" type="button" data-tip="Gives you a link to send to anyone who should vote.">Share</button><button class="mini" id="dlbtn" type="button" data-tip="Saves a record of the votes, or a file of this Sketch you can share or bring back later.">Download</button></div>
+    <div class="saved" id="saved" tabindex="-1" hidden>
+      <b>Your vote is saved. Thank you!</b>
+      <div id="editbox">To change it later, keep this private link:
+        <input id="editlink" readonly aria-label="Your private edit link" data-tip="Your private link for changing your vote. Don’t share it, because anyone who has it can edit your vote.">
+        <button class="link" id="copy" type="button" data-tip="Copies your private link so you can keep it somewhere safe.">Copy link</button>
+      </div>
+    </div>
+    <div class="split"><div>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="60" autocomplete="name" data-tip="Type your name here so everyone knows whose times these are.">
+    <label for="email">Your email</label>
+    <input id="email" type="email" maxlength="254" autocomplete="email" data-tip="Used to remind you before voting closes. Only the organizer can see it.">
+    <label class="check" id="remindbox" data-tip="A short email in the last days before voting closes. Untick it to get none."><input id="remind" type="checkbox" checked><span>Email me reminders until voting closes</span></label>
+    <p class="soft hint" id="seen">Everyone with this link can see your name and the times you pick.</p>
+    <p class="how" data-tip="How to mark a time. You can pick as many as you like.">Tap a time once for <b>yes</b>, twice for <b>if needed</b>, and a third time to clear it.</p>
+    <div class="views" id="views" role="group" aria-label="Sort times">
+      <button type="button" data-v="cal" aria-pressed="true" data-tip="Shows every time in date order, week by week.">Calendar</button>
+      <button type="button" data-v="times" aria-pressed="false" data-tip="Puts the times the most people picked first, with who picked them.">Top times</button>
+      <button type="button" data-v="days" aria-pressed="false" data-tip="Puts the days that work for the most people first.">Top days</button>
+    </div>
+    <div id="weeks"></div>
+    </div><aside id="res" aria-label="Results so far"></aside></div>
+  </div>
+  <div id="admin" hidden>
+    <h1>Admin</h1>
+    <label for="which">Sketch</label>
+    <select id="which" data-tip="Choose which Sketch you’re managing."></select>
+    <div class="tools">
+      <button class="mini" id="aupdate" type="button" data-tip="Gets the latest votes and recounts the results.">Update</button>
+      <button class="mini" id="areport" type="button" data-tip="Writes a summary of the best times and who can make them, ready to copy.">Report</button>
+      <button class="mini" id="aexit" type="button" data-tip="Locks the admin area and goes back to the voting page.">Exit admin</button>
+    </div>
+    <p id="astat" role="status"></p>
+    <section id="reportbox" tabindex="-1" hidden>
+      <h2>Report</h2>
+      <pre id="report"></pre>
+      <div class="tools"><button class="mini" id="rcopy" type="button" data-tip="Copies the report so you can paste it into an email.">Copy report</button><button class="mini" id="rclose" type="button" data-tip="Hides the report.">Close</button></div>
+    </section>
+    <div class="views" id="atabs" role="group" aria-label="Admin sections">
+      <button type="button" data-v="votes" data-tip="See everyone’s votes, remove or ban someone, or clear all votes.">Votes</button>
+      <button type="button" data-v="times" data-tip="Add or remove the dates and times people can vote on.">Times</button>
+      <button type="button" data-v="reminders" data-tip="Turn reminder emails on or off, and set how often each person gets one.">Reminders</button>
+      <button type="button" data-v="settings" data-tip="Change the title, deadline, theme and other options.">Settings</button>
+      <button type="button" data-v="sketches" data-tip="Start a new Sketch or get the link to another one.">Sketches</button>
+    </div>
+    <div id="apanel"></div>
+  </div>
+</main>
+<dialog id="sh" aria-labelledby="shtitle">
+  <h2 id="shtitle">Share</h2>
+  <p id="shnote"></p>
+  <input id="shlink" readonly aria-label="Link to share">
+  <p class="soft" id="shpass" hidden>This Sketch has a password. Tell it to the people you want to vote, since the link doesn’t include it.</p>
+  <div class="tools"><button class="go" id="shcopy" type="button">Copy link</button><a class="mini" id="shmail" target="_blank" rel="noopener">Email it</a><button class="mini" id="shclose" type="button">Close</button></div>
+</dialog>
+<dialog id="dl" aria-labelledby="dltitle">
+  <h2 id="dltitle">Download</h2>
+  <p id="dlnote" role="status"></p>
+  <h3>Record of the votes</h3>
+  <div class="tools">
+    <button class="mini" type="button" data-f="pdf" data-tip="Best for printing or emailing.">PDF</button>
+    <button class="mini" type="button" data-f="docx" data-tip="A Word document you can edit.">Word (.docx)</button>
+    <button class="mini" type="button" data-f="txt" data-tip="Plain text that opens anywhere.">Text (.txt)</button>
+  </div>
+  <h3>Sketch file</h3>
+  <p class="soft">Saves this Sketch’s title, times and votes so the organizer can import it again later.</p>
+  <div class="tools">
+    <button class="mini" type="button" data-f="sketch" data-tip="Saves the whole Sketch as a file you can share.">Sketch file</button>
+  </div>
+  <div class="tools"><button class="go" id="dlclose" type="button">Close</button></div>
+</dialog>
+<dialog id="lock" aria-labelledby="locktitle">
+  <form id="lockform">
+    <h2 id="locktitle">Admin</h2>
+    <p>Enter the admin password.</p>
+    <label for="code">Password</label>
+    <input id="code" type="password" autocomplete="current-password">
+    <p class="err" id="lockerr" role="alert"></p>
+    <div class="tools"><button class="go" id="unlock" type="submit">Unlock</button><button class="mini" id="lockclose" type="button">Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="help" aria-labelledby="helptitle">
+  <h2 id="helptitle">How Spirit Sketch works</h2>
+  <ol>
+    <li><b>Add your name and email.</b> <span id="g1"></span> Your email stays with the organizer, and you’ll get gentle reminders in the last days before voting closes, unless you untick them.</li>
+    <li><b>Tap every time you could make it.</b> One tap means yes, two means if needed, three clears it. “Free all week” says yes to a whole week.</li>
+    <li><b>See what’s popular.</b> “Top times” and “Top days” put the most-picked first, so you can see what works for the group.</li>
+    <li><b>Tap “Save my times.”</b> Nothing counts until you save.</li>
+    <li><b>Looking for another poll?</b> Tap “Spirit Sketch” at the top to see them all.</li>
+    <li><b>Know someone who should vote?</b> “Share” gives you a link to send.</li>
+    <li><b>Want a copy?</b> “Download” saves the votes as a PDF, Word or text file.</li>
+    <li><b>Changed your mind?</b> Keep the private link you get after saving. Open it any time before voting closes, then tap “Update my times.”</li>
+  </ol>
+  <p class="soft">All times are Eastern. On a computer, rest your mouse on anything for <span id="waitsec">3 seconds</span> to see what it does.</p>
+  <button class="go" id="helpclose" type="button">Got it</button>
+</dialog>
+<div id="tip" aria-hidden="true" hidden></div>
+<div class="bar" id="bar" hidden><div><span id="msg" role="status" data-tip="Shows how many times you’ve marked and whether they’re saved."></span><button class="go" id="go" type="button" data-tip="Saves your picks so they count. You can change them until voting closes.">Save my times</button></div></div>
+<script>
+(function(){
+  var EDIT = SPIRIT.edit, SKETCH = SPIRIT.sketch, HOME = SPIRIT.home, URL_ = SPIRIT.url;
+  var $=function(i){return document.getElementById(i)}, poll, answers={}, view='cal', key=EDIT||load()||newKey(), busy=false, WAIT=3000, drafts={}, dirty=false, turn=0, passes={};
+  function pass(){if(passes[SKETCH]===undefined)try{passes[SKETCH]=sessionStorage.getItem('spirit-sketch-pass-'+SKETCH)||''}catch(e){passes[SKETCH]=''}return passes[SKETCH]}
+  function setPass(v){passes[SKETCH]=v;try{sessionStorage.setItem('spirit-sketch-pass-'+SKETCH,v)}catch(e){}}
+  function load(){try{var k=localStorage.getItem('spirit-sketch-key');return /^[a-f0-9]{32}$/.test(k||'')?k:''}catch(e){return ''}}
+  function keep(){try{localStorage.setItem('spirit-sketch-key',key)}catch(e){}}
+  function newKey(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(b){return ('0'+b.toString(16)).slice(-2)}).join('')}
+  function hint(e,t){e.dataset.tip=t;return e}
+  // These errors mean Google turned the request away before anything was saved, so it's safe to send it again.
+  var BUSY=/people are voting right now|poll is busy|running simultaneously/i;
+  function call(fn,arg,ok,bad,wait){
+    var tries=0;
+    (function go(){google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){
+      if(BUSY.test(String(e&&e.message||e))&&tries<5){tries++;if(wait)wait();setTimeout(go,tries*1500+Math.random()*3000)}else bad(e)})[fn](arg)})()}
+  function day(d){return new Date(d+'T12:00:00Z')}
+  function fmt(d,o){o.timeZone='UTC';return new Intl.DateTimeFormat('en-US',o).format(day(d))}
+  function clock(t){var p=t.split(':'),h=+p[0];return (h%12||12)+':'+p[1]+(h<12?' AM':' PM')}
+  function monday(d){var x=day(d);x.setUTCDate(x.getUTCDate()-(x.getUTCDay()+6)%7);return x.toISOString().slice(0,10)}
+  function el(t,c,s){var e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e}
+  function say(t,err){$('msg').textContent=t;$('msg').className=err?'err':''}
+  function count(){var n=Object.keys(answers).length;say(n?n+(n===1?' time':' times')+' marked':'No times marked yet')}
+
+  function paint(b,s){
+    var a=answers[s.id]||'';b.dataset.a=a;
+    b.querySelector('.st').textContent=a==='yes'?'Yes':a==='maybe'?'If needed':view==='cal'&&s.yes.length?s.yes.length+' said yes':'';
+    b.setAttribute('aria-label',fmt(s.date,{weekday:'long',month:'long',day:'numeric'})+', '+clock(s.start)+': '+(a==='yes'?'yes':a==='maybe'?'if needed':'not marked')+'. '+(s.yes.length?(poll.names?'Said yes: '+s.yes.join(', '):s.yes.length+' said yes')+'. ':'')+(s.maybe.length?(poll.names?'If needed: '+s.maybe.join(', '):s.maybe.length+' if needed')+'.':''));
+  }
+  function draw(){
+    $('title').textContent=poll.title;$('desc').textContent=poll.description;document.documentElement.dataset.theme=poll.theme;WAIT=poll.bubble*1000;$('waitsec').textContent=poll.bubble+(poll.bubble===1?' second':' seconds');
+    $('seen').textContent=poll.names?'Everyone with this link can see your name and the times you pick. Only the organizer can see your email, which is used to remind you before voting closes.':'Only the organizer can see your name, email and times. Your email is used to remind you before voting closes.';$('g1').textContent=poll.names?'Everyone with the link can see your name next to the times you pick.':'Only the organizer can see your name.';
+    var c=poll.closes.split(' ');
+    $('meta').textContent='All times are Eastern. '+(poll.closed?'Voting has closed.':c[0]?'Vote by '+fmt(c[0],{weekday:'long',month:'long',day:'numeric'})+' at '+clock(c[1]||'23:59')+'.':'')+' '+(poll.voters===1?'1 person has':poll.voters+' people have')+' voted.';
+    list();results();
+    $('body').hidden=false;$('bar').hidden=poll.closed;$('name').disabled=$('email').disabled=$('remind').disabled=poll.closed;$('remindbox').hidden=!poll.reminders;
+  }
+  var HUES=['#2438a8','#8a2f5e','#0b6158','#8a4b00','#5a3596','#a3182b','#2c5d1e','#1f5a85'];
+  function face(n){
+    var w=n.split(' '),t=Array.from(w[0])[0]+(w.length>1?Array.from(w[w.length-1])[0]:''),x=0,f=el('i','face',t.toUpperCase());
+    Array.from(n).forEach(function(c){x=(x*31+c.codePointAt(0))%9973});f.style.background=HUES[x%HUES.length];f.title=n;f.setAttribute('aria-hidden','true');return f}
+  function stack(s){if(!poll.names)return document.createTextNode('');var all=s.yes.concat(s.maybe),k=el('em','stack');var show=all.length>3?2:3;all.slice(0,show).forEach(function(n){k.appendChild(face(n))});if(all.length>show)k.appendChild(el('small','','+'+(all.length-show)));return k}
+  function slot(s,date){
+    var b=el('button','slot');b.type='button';b.disabled=poll.closed;
+    if(date)b.appendChild(el('span','',fmt(s.date,{weekday:'short',month:'short',day:'numeric'})));
+    b.appendChild(el('b','',clock(s.start)));b.appendChild(el('span','st'));hint(b,poll.closed?'Voting has closed, so this can’t be changed.':'Click once for yes, twice for if needed, and a third time to clear it.'+(poll.names?' The circles are people who already picked this time.':''));
+    b.onclick=function(){if(busy)return;dirty=true;var a=answers[s.id];if(!a)answers[s.id]='yes';else if(a==='yes')answers[s.id]='maybe';else delete answers[s.id];paint(b,s);count()};
+    paint(b,s);return b}
+  function names(box,label,a){if(!a.length)return;box.appendChild(el('strong','',a.length+' '+label));if(!poll.names)return;var u=el('ul');a.forEach(function(n){var l=el('li');l.appendChild(face(n));l.appendChild(el('span','',n));u.appendChild(l)});box.appendChild(u)}
+  function pick(s,date){
+    var r=el('div','pick'),w=hint(el('div','who'),'Who picked this time. “If needed” means they could make it work, but it isn’t their first choice.');r.appendChild(slot(s,date));
+    names(w,'said yes',s.yes);names(w,'if needed',s.maybe);
+    if(!w.firstChild)w.appendChild(el('p','none','No votes yet'));
+    r.appendChild(w);return r}
+  function best(a,b){return b.yes.length-a.yes.length||b.maybe.length-a.maybe.length||(a.id<b.id?-1:1)}
+  function block(root,title,note,slots,date){var sec=el('section'),h=hint(el('div','wk'),title==='No votes yet'?'Nobody has picked these times yet. You can still choose them.':date?'Times with votes, starting with the most popular.':'One day’s open times. The count is how many different people said yes to at least one of them.');h.appendChild(el('h2','',title));if(note)h.appendChild(el('span','soft',note));sec.appendChild(h);slots.forEach(function(s){sec.appendChild(pick(s,date))});root.appendChild(sec)}
+  function list(){
+    var root=$('weeks');root.textContent='';if(!poll.slots.length){root.appendChild(el('p','soft','No times have been added yet. Please check back soon.'));return}
+    Array.prototype.forEach.call($('views').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.v===view))});
+    if(view==='times')topTimes(root);else if(view==='days')topDays(root);else calendar(root)}
+  // The results panel: how many voted, the leading times, and each person's picks.
+  function results(){
+    var b=$('res'),by={},top=poll.slots.filter(function(s){return s.yes.length+s.maybe.length}).sort(best).slice(0,3);b.textContent='';
+    function when(s){return fmt(s.date,{weekday:'short',month:'short',day:'numeric'})+', '+clock(s.start)}
+    b.appendChild(hint(el('h2','',poll.voters===1?'1 person has voted':poll.voters+' people have voted'),'Everyone who has saved their times so far.'));
+    if(!poll.voters){b.appendChild(el('p','soft','Votes will show here as they come in.'));return}
+    if(top.length){
+      b.appendChild(el('h3','','Leading times'));var o=hint(el('ol'),'The times that work for the most people right now.');
+      top.forEach(function(s){var l=el('li');l.appendChild(el('span','',when(s)));l.appendChild(el('b','',s.yes.length+' yes'+(s.maybe.length?', '+s.maybe.length+' if needed':'')));o.appendChild(l)});b.appendChild(o)}
+    if(!poll.names){b.appendChild(el('p','soft','Names are hidden on this Sketch.'));return}
+    poll.slots.forEach(function(s){['yes','maybe'].forEach(function(k){s[k].forEach(function(n){(by['$'+n]=by['$'+n]||{n:n,yes:[],maybe:[]})[k].push(when(s))})})});
+    var all=Object.keys(by).map(function(k){return by[k]}).sort(function(x,y){return x.n.localeCompare(y.n)}),none=poll.voters-all.length;
+    if(all.length)b.appendChild(el('h3','','Who voted'));
+    all.forEach(function(v){
+      var d=el('details','voter'),m=hint(el('summary'),'Click a name to see the times they picked.'),t=el('span','',v.n),x=el('div');
+      t.appendChild(el('small','',v.yes.length+' yes'+(v.maybe.length?', '+v.maybe.length+' if needed':'')));m.appendChild(face(v.n));m.appendChild(t);d.appendChild(m);
+      [['Yes',v.yes],['If needed',v.maybe]].forEach(function(p){if(!p[1].length)return;x.appendChild(el('b','',p[0]));p[1].forEach(function(w){x.appendChild(el('p','',w))})});
+      d.appendChild(x);b.appendChild(d)});
+    if(none>0)b.appendChild(el('p','soft',(none===1?'1 person':none+' people')+' voted but can’t make any of these times.'))}
+  function topTimes(root){
+    var a=poll.slots.slice().sort(best),v=a.filter(function(s){return s.yes.length+s.maybe.length}),z=a.filter(function(s){return !(s.yes.length+s.maybe.length)});
+    if(v.length)block(root,'Most popular first','',v,true);
+    if(z.length)block(root,'No votes yet','',z,true)}
+  function topDays(root){
+    var by={};poll.slots.forEach(function(s){(by[s.date]=by[s.date]||[]).push(s)});
+    function people(k,d){var o={};by[d].forEach(function(s){s[k].forEach(function(n){o[n]=1})});return Object.keys(o).length}
+    Object.keys(by).map(function(d){return {d:d,y:people('yes',d),m:people('maybe',d)}}).sort(function(a,b){return b.y-a.y||b.m-a.m||(a.d<b.d?-1:1)}).forEach(function(x){
+      block(root,fmt(x.d,{weekday:'long',month:'long',day:'numeric'}),x.y?(x.y===1?'1 person':x.y+' people')+' said yes':'',by[x.d].slice().sort(best),false)})}
+  function calendar(root){
+    var cols=poll.slots.map(function(s){return s.start}).filter(function(t,i,a){return a.indexOf(t)===i}).sort();
+    var weeks={};
+    poll.slots.forEach(function(s){var w=monday(s.date);(weeks[w]=weeks[w]||{});(weeks[w][s.date]=weeks[w][s.date]||[]).push(s)});
+    Object.keys(weeks).sort().forEach(function(w){
+      var sec=el('section'),head=hint(el('div','wk'),'All the open times in this week.'),all=[];
+      head.appendChild(el('h2','','Week of '+fmt(w,{month:'long',day:'numeric'})));
+      if(!poll.closed){var q=el('button','link','Free all week');q.type='button';hint(q,'Marks yes on every time in this week.');head.appendChild(q);
+        q.onclick=function(){if(busy)return;dirty=true;all.forEach(function(x){answers[x[1].id]='yes';paint(x[0],x[1])});count()}}
+      sec.appendChild(head);
+      Object.keys(weeks[w]).sort().forEach(function(d){
+        var row=el('div','day'),dt=el('div','date',fmt(d,{weekday:'short'})),grid=el('div','times');
+        dt.appendChild(el('b','',fmt(d,{day:'numeric'})));
+        grid.style.gridTemplateColumns='repeat('+cols.length+',minmax(0,1fr))';
+        weeks[w][d].forEach(function(s){
+          var b=slot(s);b.style.gridColumn=cols.indexOf(s.start)+1;
+          if(s.yes.length+s.maybe.length)b.appendChild(stack(s));
+          all.push([b,s]);grid.appendChild(b)});
+        row.appendChild(dt);row.appendChild(grid);sec.appendChild(row)});
+      root.appendChild(sec)});
+  }
+  $('views').onclick=function(e){var v=e.target.dataset.v;if(v&&!busy){view=v;list()}};
+  function take(p){poll=p;if(p.mine){answers={};p.slots.forEach(function(s){var a=p.mine.answers[s.id];if(a)answers[s.id]=a});$('name').value=p.mine.name;$('email').value=p.mine.email||'';$('remind').checked=p.mine.remind!==false}$('go').textContent=p.mine?'Update my times':'Save my times';if(drafts[SKETCH]){answers=drafts[SKETCH];delete drafts[SKETCH];dirty=true}draw();count()}
+  $('go').onclick=function(){
+    if(busy)return;
+    if(!$('name').value.trim()){say('Please add your name.',1);$('name').focus();return}
+    if(!$('email').value.trim()||!$('email').checkValidity()){say('Please add your email address.',1);$('email').focus();return}
+    if(!Object.keys(answers).length&&!poll.mine){say('Mark at least one time first.',1);return}
+    busy=true;$('go').disabled=true;say('Saving…');
+    call('submitVote',{sketch:SKETCH,key:key,pass:pass(),name:$('name').value,email:$('email').value,remind:$('remind').checked,answers:answers},function(p){
+      busy=false;dirty=false;$('go').disabled=false;keep();take(p);say('Saved');
+      $('editbox').hidden=!p.url;$('editlink').value=p.url?p.url+(p.url.indexOf('?')<0?'?':'&')+'edit='+key:'';
+      $('saved').hidden=false;$('saved').focus();$('saved').scrollIntoView({block:'center'});
+    },function(e){busy=false;$('go').disabled=false;say(String(e.message||e).replace(/^(Exception|Error): /,''),1)},
+    function(){say('Lots of people are voting. Still trying, keep this page open…')});
+  };
+  $('copy').onclick=function(){var i=$('editlink');i.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+    $('copy').textContent=ok?'Copied':'Press and hold the link to copy it'};
+  $('guide').onclick=function(){hideTip();$('help').showModal()};
+  $('helpclose').onclick=function(){$('help').close()};
+  $('help').onclick=function(e){if(e.target===this)this.close()};
+
+  // Text bubbles: rest the mouse on something for 3 seconds.
+  var timer,over=null;
+  function hideTip(){clearTimeout(timer);over=null;$('tip').hidden=true}
+  function showTip(t,x,y){
+    var b=$('tip');b.textContent=t.dataset.tip;b.hidden=false;
+    var w=b.offsetWidth,h=b.offsetHeight,W=document.documentElement.clientWidth;
+    b.style.left=Math.max(8,Math.min(x-w/2,W-w-8))+'px';
+    b.style.top=(y+22+h>innerHeight-8?Math.max(8,y-h-14):y+22)+'px'}
+  document.addEventListener('pointermove',function(e){
+    if(e.pointerType!=='mouse')return;
+    var t=e.target.closest?e.target.closest('[data-tip]'):null;
+    if(t&&t===over&&!$('tip').hidden)return;
+    hideTip();over=t;
+    if(t)timer=setTimeout(function(){if(t.isConnected)showTip(t,e.clientX,e.clientY)},WAIT)});
+  document.documentElement.addEventListener('pointerleave',hideTip);
+  ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,hideTip)});
+  addEventListener('scroll',hideTip,true);
+
+  // ---- admin ----
+  var last={from:'',to:''},code='',st=null,atab='votes',refocus='',working=false,sk=SKETCH;
+  function tell(t,err){$('astat').textContent=t;$('astat').className=err?'err':''}
+  function clean(e){return String(e.message||e).replace(/^(Exception|Error): /,'')}
+  function send(action,data,done,after){
+    if(working)return;working=true;tell('Working…');freeze(true);
+    call('admin',{code:code,sketch:sk,action:action,data:data||{}},function(r){
+      working=false;freeze(false);if(!code)return;if(after)after();st=r;sk=r.sketch;adminDraw();tell(done)
+    },function(e){working=false;freeze(false);if(st&&atab==='reminders')adminDraw();tell(clean(e),1);if(!st)leave()})}
+  function freeze(on){Array.prototype.forEach.call($('admin').querySelectorAll('button,select,input[type=checkbox]'),function(b){b.disabled=on})}
+  function mini(t,tip,fn){var b=hint(el('button','mini',t),tip);b.type='button';b.onclick=function(){fn(b)};return b}
+  function risky(t,ask,tip,fn){var n;return mini(t,tip,function(b){
+    if(b.classList.contains('sure')){clearTimeout(n);fn();return}
+    b.classList.add('sure');b.textContent=ask;n=setTimeout(function(){b.classList.remove('sure');b.textContent=t},5000)})}
+  function row(title,sub,btns){var r=el('div','row'),m=el('div','main');m.appendChild(el('b','',title));if(sub)m.appendChild(el('span','',sub));r.appendChild(m);btns.forEach(function(b){r.appendChild(b)});return r}
+  function sect(title,tip){var s=el('section'),x=hint(el('h2','',title),tip);s.appendChild(x);$('apanel').appendChild(s);return s}
+  function field(box,id,label,type,val,tip){var l=el('label','',label),i=el(type==='textarea'?'textarea':'input');l.htmlFor=i.id=id;if(type!=='textarea')i.type=type;i.value=val;hint(i,tip);var w=el('div');w.appendChild(l);w.appendChild(i);box.appendChild(w);return i}
+  function check(box,id,label,on,tip){var l=hint(el('label','check'),tip),i=el('input');i.type='checkbox';i.id=id;i.checked=on;l.appendChild(i);l.appendChild(el('span','',label));box.appendChild(l);return i}
+  function plural(n,w){return n+' '+w+(n===1?'':'s')}
+  function adminDraw(){
+    var w=$('which');w.textContent='';
+    st.sketches.forEach(function(s){var o=el('option','',s.title);o.value=s.id;w.appendChild(o)});w.value=st.sketch;
+    Array.prototype.forEach.call($('atabs').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.v===atab))});
+    document.documentElement.dataset.theme=st.settings.theme;
+    if(!$('reportbox').hidden)$('report').textContent=report();
+    $('apanel').textContent='';({votes:pVotes,times:pTimes,reminders:pReminders,settings:pSettings,sketches:pSketches})[atab]();if(refocus&&$(refocus))$(refocus).focus();refocus=''}
+
+  function pVotes(){
+    var s=sect(plural(st.votes.length,'voter'),'Everyone who has voted in this Sketch.');
+    if(!st.votes.length)s.appendChild(el('p','soft','No votes yet.'));
+    st.votes.forEach(function(v){s.appendChild(row(v.name,v.yes+' yes, '+v.maybe+' if needed. Saved '+v.updated+'. '+(v.email||'No email yet'),[
+      risky('Remove vote','Remove?','Takes this vote out. The person can vote again.',function(){send('removeVote',{name:v.name},'Removed '+v.name+'’s vote.')}),
+      risky('Ban','Ban?','Removes this vote and blocks this name and private link in every Sketch.',function(){send('ban',{name:v.name},'Banned '+v.name+'.')})]))});
+    if(st.votes.length){var t=el('div','tools');t.appendChild(risky('Clear all votes','Clear all '+st.votes.length+'?','Starts this Sketch over with no votes. A copy stays in your Google Sheet.',function(){send('clearVotes',{},'Cleared all votes. A copy is in your Google Sheet.')}));s.appendChild(t)}
+    if(st.banned.length){var b=sect('Banned','People who can’t vote in any Sketch.');st.banned.forEach(function(n){b.appendChild(row(n,'',[mini('Unban','Lets this person vote again.',function(){send('unban',{name:n},'Unbanned '+n+'.')})]))})}}
+
+  function pTimes(){
+    var a=sect('Add times','Add one time, or the same time across a range of dates.'),p=el('div','pair');a.appendChild(p);
+    var f=field(p,'tfrom','Date','date',last.from,'The date to add, or the first date of a range.'),t=field(p,'tto','Last date (optional)','date',last.to,'Fill this in to add the same time on every date up to this one.'),c=field(p,'tstart','Start time (Eastern)','time','','When it starts, in Eastern time.');
+    var w=check(a,'twk','Skip weekends',true,'Leaves out Saturdays and Sundays when you add a range.');
+    var x=el('div','tools');x.appendChild(mini('Add','Adds these times to the Sketch right away.',function(){
+      var one=!t.value||t.value===f.value;last={from:f.value,to:t.value};send('addTimes',{from:f.value,to:t.value,start:c.value,weekdays:!one&&w.checked},'Times updated.')}));a.appendChild(x);
+    var s=sect(plural(st.slots.length,'time'),'Every time people can vote on. Click one to remove it.'),by={};
+    if(!st.slots.length)s.appendChild(el('p','soft','No times yet. Add some above.'));
+    st.slots.forEach(function(z){(by[z.date]=by[z.date]||[]).push(z)});
+    Object.keys(by).sort().forEach(function(d){s.appendChild(row(fmt(d,{weekday:'short',month:'short',day:'numeric',year:'numeric'}),'',by[d].map(function(z){
+      var n=z.yes.length+z.maybe.length;
+      return risky(clock(z.start)+' ×',n?'Remove? '+plural(n,'vote'):'Remove?','Removes this time from the Sketch.',function(){send('removeTime',{id:z.id},'Removed '+fmt(z.date,{month:'short',day:'numeric'})+', '+clock(z.start)+'.')})})))})}
+
+  function lastSent(x){
+    var bad=/not sent/i.test(x),m=/(\d{4}-\d\d-\d\d)( PM)?/.exec(x);
+    return m?(bad?'Failed ':'Last sent ')+fmt(m[1],{month:'short',day:'numeric'})+(m[2]?' (evening)':''):'None sent yet'}
+  function pReminders(){
+    var s=sect('Reminders','Emails that go out on their own before voting closes.'),on=st.remindersOn;
+    if(!st.settings.closes)s.appendChild(el('p','soft','This Sketch has no deadline, so no reminders go out. Add one under Settings.'));
+    var all=check(s,'rall','Send reminders for this Sketch',on,'The main switch. Turn it off to stop every reminder below. Each person’s choices are kept.');
+    var p=el('div','pair');s.appendChild(p);
+    var dy=field(p,'rdays','Start this many days before closing','number',Math.max(1,Number(st.settings.remind)||3),'Reminders go out between 10 AM and 8 PM Eastern, from this many days before the deadline.');dy.min=1;dy.max=7;
+    function main(id,msg){refocus=id;send('reminders',{on:all.checked,days:dy.value},msg)}
+    all.onchange=function(){main('rall',all.checked?'Reminders are on.':'All reminders are off.')};
+    var x=el('div','tools');x.appendChild(mini('Save days','Saves when reminders start.',function(){main('rdays','Reminders start '+plural(Number(dy.value),'day')+' before voting closes.')}));s.appendChild(x);
+    [[false,'Haven’t voted','They’re asked to vote until they do. Add or remove people on the Invites tab of your Google Sheet.','Everyone on your invite list has voted, or the list is empty.'],
+     [true,'Voted','They’re reminded that voting closes soon, with a private link to change their times.','No votes yet.']].forEach(function(g,gi){
+      var L=st.people.filter(function(q){return q.voted===g[0]}),b=sect(g[1]+' ('+L.length+')',g[2]);
+      if(!L.length)b.appendChild(el('p','soft',g[3]));
+      L.forEach(function(q,i){
+        var id='r'+gi+'_'+i,r=el('div','row rem'),l=hint(el('label','check main'),'Tick to send this person reminders. Untick to stop them.'),c=el('input'),m=el('span','who'),w=el('select');
+        c.type='checkbox';c.id=id;c.checked=q.on&&!!q.email;l.appendChild(c);m.appendChild(el('b','',q.name));
+        m.appendChild(el('span','',q.email?q.email+'. '+lastSent(q.last)+'.':'No email with their vote, so no reminders.'));l.appendChild(m);r.appendChild(l);
+        w.id=id+'h';w.setAttribute('aria-label','How often to remind '+q.name);hint(w,'How often this person gets a reminder.');
+        st.hows.forEach(function(h){var o=el('option','',h);o.value=h;w.appendChild(o)});w.value=q.how;r.appendChild(w);
+        c.disabled=!q.email||!on;w.disabled=!q.email||!on||!q.on;
+        function save(f,msg){refocus=f;send('remindPerson',{voted:q.voted,id:q.id,on:c.checked,how:w.value},msg)}
+        c.onchange=function(){save(c.id,'Reminders '+(c.checked?'on':'off')+' for '+q.name+'.')};
+        w.onchange=function(){save(w.id,q.name+': '+w.value.toLowerCase()+'.')};
+        b.appendChild(r)})})}
+
+  function pSettings(){
+    var s=sect('Settings','Options for this Sketch only.'),v=st.settings,c=v.closes.split(' ');
+    var ti=field(s,'stitle','Title','text',v.title,'The big heading on the voting page.');ti.maxLength=160;
+    var de=field(s,'sdesc','Description','textarea',v.description,'The text under the title.');de.maxLength=1000;
+    var p=el('div','pair');s.appendChild(p);
+    var cd=field(p,'scd','Last day to vote','date',c[0]||'','Leave blank to keep voting open with no deadline.'),ct=field(p,'sct','Closing time (Eastern)','time',c[1]||'','When voting closes on the last day.');
+    var th=el('select'),tl=el('label','','Theme'),tw=el('div');tl.htmlFor=th.id='stheme';hint(th,'The colors of this Sketch. The page previews your choice before you save.');
+    st.themes.forEach(function(n){var o=el('option','',n[0].toUpperCase()+n.slice(1));o.value=n;th.appendChild(o)});th.value=v.theme;th.onchange=function(){document.documentElement.dataset.theme=th.value};
+    tw.appendChild(tl);tw.appendChild(th);p.appendChild(tw);
+    var mi=field(p,'smin','Length in minutes','number',v.minutes,'How long the event is. For your records; put it in the description if voters need it.');
+    var op=check(s,'sopen','Voting is open',v.open,'Turn this off to pause voting right away.'),na=check(s,'snames','Show voters’ names on the page',v.names,'Turn this off so only you can see who voted for what.'),li=check(s,'slist','List this Sketch on the home page',v.listed,'Turn this off to hide it from the home page. Its link still works.');
+    var pw=field(s,'spass','Password to open this Sketch (optional)','text',v.pass,'People need this to see the times or vote, even with the link. Leave it blank to let anyone with the link in.');pw.maxLength=60;pw.autocomplete='off';
+    var a=sect('Advanced','Settings you’ll rarely need.'),q=el('div','pair');a.appendChild(q);
+    var mx=field(q,'smax','Most voters allowed','number',v.max,'New votes are refused after this many people.'),bu=field(q,'sbub','Bubble delay in seconds','number',v.bubble,'How long the mouse must rest before a text bubble like this appears.');
+    var x=el('div','tools'),b=hint(el('button','go','Save settings'),'Saves these settings and updates the voting page.');b.type='button';
+    b.onclick=function(){
+      if(!cd.value&&ct.value){tell('Pick the last day to vote too, or clear the closing time.',1);return}
+      send('saveSettings',{title:ti.value,description:de.value,minutes:mi.value,closes:cd.value?cd.value+' '+(ct.value||'23:59'):'',theme:th.value,open:op.checked,names:na.checked,listed:li.checked,pass:pw.value,max:mx.value,bubble:bu.value},'Settings saved.')};
+    x.appendChild(b);a.appendChild(x);
+    var w=sect('Change password','One password opens Admin for every Sketch.'),f=el('form');w.appendChild(f);
+    var o=field(f,'pold','Current password','password','','The password you use now.'),n1=field(f,'pnew','New password (8 characters or more)','password','','Use one you don’t use anywhere else. Anyone who can open the Google Sheet can see it.'),n2=field(f,'pnew2','New password again','password','','Type it once more to catch typos.');
+    o.autocomplete='current-password';n1.autocomplete=n2.autocomplete='new-password';
+    var y=el('div','tools'),k=hint(el('button','go','Change password'),'Replaces the Admin password right away.');k.type='submit';y.appendChild(k);f.appendChild(y);
+    f.onsubmit=function(e){
+      e.preventDefault();var next=n1.value.trim();
+      if(o.value.trim()!==code){tell('The current password isn’t right.',1);o.focus();return}
+      if(next.length<8){tell('Use at least 8 characters for the new password.',1);n1.focus();return}
+      if(next!==n2.value.trim()){tell('The new passwords don’t match.',1);n2.focus();return}
+      send('changePassword',{old:o.value,next:next},'Password changed. Use the new one next time.',function(){code=next})}}
+
+  function pSketches(){
+    var n=sect('New Sketch','A Sketch is one poll with its own link, times and votes.');
+    var ti=field(n,'ntitle','Title','text','','What people are voting on.'),de=field(n,'ndesc','Description','textarea','','Anything people should know before they vote.');ti.maxLength=160;de.maxLength=1000;
+    var by=field(n,'nby','Made by','text',st.settings.by,'The name shown on the home page as the person who made it.');by.maxLength=60;
+    var np=field(n,'npass','Password to open it (optional)','text','','Set one to make the Sketch private. Leave it blank to let anyone with the link vote.');np.maxLength=60;np.autocomplete='off';
+    var co=check(n,'ncopy','Copy the times from the Sketch selected above',false,'Starts the new Sketch with the same dates and times.');
+    var x=el('div','tools'),b=hint(el('button','go','Create Sketch'),'Makes the new Sketch and gives it its own link.');b.type='button';
+    b.onclick=function(){atab=co.checked?'sketches':'times';send('newSketch',{title:ti.value,description:de.value,by:by.value,pass:np.value,copyTimes:co.checked},'Created. '+(co.checked?'Copy its link below.':'Now add its times. Its link is under Sketches.'))};x.appendChild(b);n.appendChild(x);
+    var m=sect('Import a Sketch file','Brings back a Sketch someone saved with the Download button.'),fl=field(m,'ifile','Sketch file','file','','Choose a file that ends in .spiritsketch.');
+    var iv=check(m,'ivotes','Include the votes and deadline saved in the file',false,'Turn this on to restore a full record. Leave it off to reuse the Sketch for a fresh vote.');
+    var ix=el('div','tools');ix.appendChild(mini('Import','Adds the Sketch in this file as a new Sketch with its own link.',function(){
+      var f=fl.files[0];if(!f){tell('Choose a Sketch file first.',1);return}
+      if(f.size>2e6){tell('That file is too big to be a Sketch file.',1);return}
+      var rd=new FileReader();rd.onerror=function(){tell('That file couldn’t be read.',1)};
+      rd.onload=function(){var o;try{o=JSON.parse(rd.result)}catch(e){tell('That doesn’t look like a Spirit Sketch file.',1);return}
+        send('importSketch',{file:o,withVotes:iv.checked},'Imported. Copy its link below.')};
+      rd.readAsText(f)}));m.appendChild(ix);
+    var s=sect('Your Sketches','Every Sketch you’ve made.');
+    st.sketches.forEach(function(k){s.appendChild(row(k.title,plural(k.voters,'voter')+(k.closed?', closed':', open')+(k.locked?', private':''),[
+      mini('Copy link','Copies the voting link to send to people.',function(b){b.textContent=copy(k.url)?'Copied':'Couldn’t copy'}),
+      mini('Manage','Switches to this Sketch.',function(){sk=k.id;atab='votes';send('update',{},'Now managing “'+k.title+'”')})]))})}
+
+  function report(){
+    var v=st.settings,c=v.closes.split(' '),L=[v.title,'',plural(st.votes.length,'person').replace('persons','people')+' voted. '+(st.closed?'Voting is closed.':c[0]?'Voting closes '+fmt(c[0],{weekday:'long',month:'long',day:'numeric'})+' at '+clock(c[1]||'23:59')+' Eastern.':'Voting is open.')];
+    var top=st.slots.filter(function(s){return s.yes.length+s.maybe.length}).sort(best).slice(0,5),all=st.votes.map(function(x){return x.name});
+    if(!top.length)return L.concat('','No times have votes yet.').join('\n');
+    L.push('','Best times (Eastern)');
+    top.forEach(function(s,i){
+      var no=all.filter(function(n){return s.yes.indexOf(n)<0&&s.maybe.indexOf(n)<0});
+      L.push('',(i+1)+'. '+fmt(s.date,{weekday:'long',month:'long',day:'numeric'})+', '+clock(s.start)+': '+s.yes.length+' yes, '+s.maybe.length+' if needed');
+      if(s.yes.length)L.push('Yes: '+s.yes.join(', '));if(s.maybe.length)L.push('If needed: '+s.maybe.join(', '));if(no.length)L.push('Didn’t pick it: '+no.join(', '))});
+    return L.join('\n')}
+  function copy(t){var a=el('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
+
+  function enter(){$('lock').close();$('body').hidden=true;$('title').hidden=true;$('home').hidden=true;$('gate').hidden=true;$('bar').hidden=true;$('admin').hidden=false;$('adminbtn').hidden=true;scrollTo(0,0)}
+  function leave(){code='';st=null;sk=SKETCH;atab='votes';$('admin').hidden=true;$('reportbox').hidden=true;$('apanel').textContent='';$('adminbtn').hidden=false;$('title').hidden=false;start()}
+  $('adminbtn').onclick=function(){hideTip();$('lockerr').textContent='';$('code').value='';$('lock').showModal();$('code').focus()};
+  $('lockclose').onclick=function(){$('lock').close()};
+  $('lockform').onsubmit=function(e){
+    e.preventDefault();if(working)return;var c=$('code').value.trim();if(!c){$('lockerr').textContent='Enter the password.';return}
+    working=true;$('unlock').disabled=true;$('lockerr').textContent='';
+    call('admin',{code:c,sketch:SKETCH,action:'update'},function(r){working=false;$('unlock').disabled=false;$('code').value='';code=c;st=r;sk=r.sketch;enter();adminDraw();tell('Unlocked.')},
+      function(x){working=false;$('unlock').disabled=false;$('lockerr').textContent=clean(x)})};
+  $('which').onchange=function(){sk=this.value;send('update',{},'Switched.')};
+  $('aupdate').onclick=function(){send('update',{},'Up to date.')};
+  $('areport').onclick=function(){$('report').textContent=report();$('rcopy').textContent='Copy report';$('reportbox').hidden=false;$('reportbox').focus()};
+  $('rcopy').onclick=function(){this.textContent=copy($('report').textContent)?'Copied':'Couldn’t copy. Select the text instead.'};
+  $('rclose').onclick=function(){$('reportbox').hidden=true};
+  $('aexit').onclick=function(){last={from:'',to:''};leave()};
+  $('atabs').onclick=function(e){var v=e.target.dataset.v;if(v&&!working){atab=v;tell('');adminDraw()}};
+
+  // ---- files ----
+  // Every record is a list of [style, text]; each format below lays that list out.
+  function record(p,today){
+    var L=[['h1',p.title]],c=p.closes.split(' '),long={weekday:'long',month:'long',day:'numeric',year:'numeric'};
+    if(p.description)L.push(['p',p.description]);
+    var made=[p.by&&'by '+p.by,p.on&&'on '+fmt(p.on,{month:'long',day:'numeric',year:'numeric'})].filter(Boolean).join(' ');
+    if(made)L.push(['p','Made '+made+'.']);
+    L.push(['p',(p.voters===1?'1 person has':p.voters+' people have')+' voted. '+(p.closed?'Voting has closed.':c[0]?'Voting closes '+fmt(c[0],long)+' at '+clock(c[1]||'23:59')+' Eastern.':'Voting is open.')]);
+    L.push(['p','Record saved '+today+'. All times are Eastern.']);
+    function line(s,d){return (d?fmt(s.date,{weekday:'long',month:'long',day:'numeric'})+', ':'')+clock(s.start)+': '+s.yes.length+' yes, '+s.maybe.length+' if needed'}
+    function who(s){if(s.yes.length)L.push(['in','Yes: '+s.yes.join(', ')]);if(s.maybe.length)L.push(['in','If needed: '+s.maybe.join(', ')])}
+    var top=p.slots.filter(function(s){return s.yes.length+s.maybe.length}).sort(best).slice(0,5);
+    if(top.length){L.push(['h2','Best times']);top.forEach(function(s,i){L.push(['b',(i+1)+'. '+line(s,true)]);who(s)})}
+    L.push(['h2','Every time']);var d='';
+    p.slots.forEach(function(s){if(s.date!==d){d=s.date;L.push(['b',fmt(d,long)])}L.push(['p',line(s)]);who(s)});
+    return L}
+  function asText(L){return L.map(function(x){return (x[0]==='h1'||x[0]==='h2'||x[0]==='b'?'\r\n':'')+(x[0]==='in'?'    ':'')+(x[0]==='h2'?x[1].toUpperCase():x[1])}).join('\r\n').trim()+'\r\n'}
+  function utf8(s){return new TextEncoder().encode(s)}
+  function join(parts){var n=0,o;parts.forEach(function(p){n+=p.length});o=new Uint8Array(n);n=0;parts.forEach(function(p){o.set(p,n);n+=p.length});return o}
+  function crc(b){var c=-1;for(var i=0;i<b.length;i++){c^=b[i];for(var k=0;k<8;k++)c=c>>>1^(c&1?0xEDB88320:0)}return (c^-1)>>>0}
+  function nums(a){var o=[];a.forEach(function(x){for(var i=0;i<x[1];i++)o.push(x[0]>>>8*i&255)});return new Uint8Array(o)}
+  function zip(files){
+    var out=[],dir=[],at=0;
+    files.forEach(function(f){
+      var n=utf8(f[0]),b=utf8(f[1]),same=[[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[crc(b),4],[b.length,4],[b.length,4],[n.length,2],[0,2]];
+      var head=join([nums([[0x04034b50,4]].concat(same)),n]);out.push(head,b);
+      dir.push(nums([[0x02014b50,4],[20,2]].concat(same,[[0,2],[0,2],[0,2],[0,4],[at,4]])),n);at+=head.length+b.length});
+    var d=join(dir);
+    return join(out.concat([d,nums([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[d.length,4],[at,4],[0,2]])]))}
+  function asDocx(L){
+    var X='<'+'?xml version="1.0" encoding="UTF-8" standalone="yes"?'+'>',W='http://schemas.openxmlformats.org/',S={h1:[40,1,0,160,0],h2:[28,1,320,100,0],b:[22,1,160,40,0],p:[22,0,0,80,0],'in':[22,0,0,60,360]};
+    var body=L.map(function(x){var s=S[x[0]],k=x[0]==='h1'||x[0]==='h2'||x[0]==='b';
+      return '<w:p><w:pPr>'+(k?'<w:keepNext/>':'')+'<w:spacing w:before="'+s[2]+'" w:after="'+s[3]+'"/><w:ind w:left="'+s[4]+'"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>'+(s[1]?'<w:b/>':'')+'<w:sz w:val="'+s[0]+'"/></w:rPr><w:t xml:space="preserve">'+
+        x[1].replace(/[\x00-\x1f]/g,' ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</w:t></w:r></w:p>'}).join('');
+    return zip([['[Content_Types].xml',X+'<Types xmlns="'+W+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+      ['_rels/.rels',X+'<Relationships xmlns="'+W+'package/2006/relationships"><Relationship Id="rId1" Type="'+W+'officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+      ['word/document.xml',X+'<w:document xmlns:w="'+W+'wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>']])}
+  // PDF's built-in fonts cover Western European letters; anything else becomes its plain letter or "?".
+  var CP={'€':128,'‚':130,'„':132,'…':133,'Š':138,'Œ':140,'Ž':142,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'™':153,'š':154,'œ':156,'ž':158,'Ÿ':159};
+  function west(s){
+    return Array.from(s.normalize('NFC')).map(function(ch){
+      var n=ch.codePointAt(0);if(n<32)return ' ';if(n<127||n>160&&n<256)return ch;if(CP[ch])return String.fromCharCode(CP[ch]);
+      if(n===0x200d||n===0xfe0f||n===160)return n===160?' ':'';
+      var p=ch.normalize('NFKD').replace(/[\u0300-\u036f]/g,'');return /^[\x20-\x7e]+$/.test(p)?p:'?'}).join('')}
+  function asPdf(L){
+    var S={h1:[20,1,0,8,0],h2:[14,1,16,4,0],b:[11,1,8,2,0],p:[11,0,0,3,0],'in':[11,0,0,3,18]},ctx=document.createElement('canvas').getContext('2d'),pages=[],cur,y=0;
+    function page(){cur=[];pages.push(cur);y=738}
+    function wide(s,z,b){ctx.font=(b?'bold ':'')+z+'px Helvetica, Arial, sans-serif';return ctx.measureText(s).width}
+    page();
+    L.forEach(function(x){
+      var s=S[x[0]],z=s[0],max=(504-s[4])*.97,lines=[],l='';
+      west(x[1]).split(/\s+/).forEach(function(w){
+        while(wide(w,z,s[1])>max){var k=w.length;while(wide(w.slice(0,k),z,s[1])>max)k--;if(l){lines.push(l);l=''}lines.push(w.slice(0,k));w=w.slice(k)}
+        if(l&&wide(l+' '+w,z,s[1])>max){lines.push(l);l=w}else l=l?l+' '+w:w});
+      if(l)lines.push(l);
+      if(y<738)y-=s[2];
+      if(y-lines.length*z*1.35-(s[1]?34:0)<54&&y<700)page();
+      lines.forEach(function(t){if(y-z<54)page();y-=z*1.35;cur.push('BT /F'+(s[1]?2:1)+' '+z+' Tf '+(54+s[4])+' '+y.toFixed(1)+' Td ('+t.replace(/[\\()]/g,'\\$&')+') Tj ET')});
+      y-=s[3]});
+    var o=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Count '+pages.length+'/Kids['+pages.map(function(_,i){return 5+i*2+' 0 R'}).join(' ')+']>>'];
+    ['Helvetica','Helvetica-Bold'].forEach(function(f){o.push('<</Type/Font/Subtype/Type1/BaseFont/'+f+'/Encoding/WinAnsiEncoding>>')});
+    pages.forEach(function(p,i){
+      p.push('BT /F1 9 Tf 54 32 Td (Spirit Sketch, page '+(i+1)+' of '+pages.length+') Tj ET');var b=p.join('\n');
+      o.push('<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents '+(6+i*2)+' 0 R>>','<</Length '+b.length+'>>\nstream\n'+b+'\nendstream')});
+    var t='%PDF-1.4\n',at=[];o.forEach(function(b,i){at.push(t.length);t+=(i+1)+' 0 obj\n'+b+'\nendobj\n'});
+    var x=t.length;t+='xref\n0 '+(o.length+1)+'\n0000000000 65535 f \n'+at.map(function(n){return ('000000000'+n).slice(-10)+' 00000 n \n'}).join('')+'trailer\n<</Size '+(o.length+1)+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF\n';
+    return Uint8Array.from(t,function(ch){return ch.charCodeAt(0)})}
+  function asSketch(p){
+    var by={},names=[];
+    p.slots.forEach(function(s){['yes','maybe'].forEach(function(k){s[k].forEach(function(n){if(!by['$'+n]){by['$'+n]={name:n,answers:{}};names.push(n)}by['$'+n].answers[s.id]=k})})});
+    return JSON.stringify({app:'spirit-sketch',version:1,title:p.title,description:p.description,minutes:p.minutes,closes:p.closes,theme:p.theme,by:p.by,created:p.on,
+      times:p.slots.map(function(s){return {date:s.date,start:s.start}}),votes:names.map(function(n){return by['$'+n]})},null,2)}
+  // ---- end files ----
+  function save(data,type,name){
+    var u=URL.createObjectURL(new Blob([data],{type:type})),a=el('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000)}
+  function dlReady(on){Array.prototype.forEach.call($('dl').querySelectorAll('[data-f]'),function(b){b.disabled=!on})}
+  var fresh=null;
+  $('dlbtn').onclick=function(){
+    hideTip();fresh=null;dlReady(false);$('dlnote').textContent='Getting the latest votes…';$('dl').showModal();
+    call('getPoll',{key:key,sketch:SKETCH,pass:pass()},function(p){if(p.locked){$('dlnote').textContent='This Sketch’s password has changed. Refresh the page and enter the new one.';return}fresh=p;dlReady(true);$('dlnote').textContent='Ready, with '+(p.voters===1?'1 voter':p.voters+' voters')+'.'+(p.names?'':' Names are hidden on this Sketch, so the files leave them out.')},
+      function(){$('dlnote').textContent='The latest votes couldn’t load. Please close this and try again.'})};
+  $('dlclose').onclick=function(){$('dl').close()};
+  $('dl').onclick=function(e){
+    if(e.target===this){this.close();return}
+    var f=e.target.dataset.f;if(!f||!fresh)return;
+    var name=fresh.title.normalize('NFKD').replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'-').slice(0,50).replace(/-+$/,'')||'sketch';
+    var L=record(fresh,new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',dateStyle:'long',timeStyle:'short'}).format(new Date()));
+    if(f==='pdf')save(asPdf(L),'application/pdf',name+'.pdf');
+    else if(f==='docx')save(asDocx(L),'application/vnd.openxmlformats-officedocument.wordprocessingml.document',name+'.docx');
+    else if(f==='txt')save('\ufeff'+asText(L),'text/plain;charset=utf-8',name+'.txt');
+    else save(asSketch(fresh),'application/octet-stream',name+'.spiritsketch');
+    $('dlnote').textContent='Your file should be in your downloads.'};
+
+  // ---- moving between the home page and a Sketch ----
+  function start(){
+    var me=++turn;$('body').hidden=true;$('bar').hidden=true;$('home').hidden=true;$('gate').hidden=true;$('saved').hidden=true;$('title').textContent=HOME?'Loading Sketches…':'Loading the poll…';
+    function mine(f){return function(x){if(me===turn&&!st)f(x)}}
+    if(HOME)call('getHome',null,mine(drawHome),mine(function(){$('title').textContent='The list couldn’t load. Please refresh the page.'}));
+    else call('getPoll',{key:key,sketch:SKETCH,pass:pass()},mine(arrive),mine(function(e){var m=clean(e);$('title').textContent=/Sketch/.test(m)?m:'The poll couldn’t load. Please refresh the page.'}))}
+  function arrive(p){
+    if(!p.locked){take(p);return}
+    setPass('');document.documentElement.dataset.theme=p.theme;$('title').textContent=p.title;$('gerr').textContent=p.wrong?'That password isn’t right.':'';
+    $('gpass').value='';$('gate').hidden=false;$('gpass').focus()}
+  $('gate').onsubmit=function(e){e.preventDefault();var v=$('gpass').value.trim();if(!v){$('gerr').textContent='Enter the password.';return}setPass(v);start()};
+  function share(title,note,url,needs){
+    hideTip();$('shnote').textContent=note;$('shlink').value=url;$('shpass').hidden=!needs;$('shcopy').textContent='Copy link';
+    $('shmail').href='mailto:?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(title+'\n'+url);$('sh').showModal()}
+  $('shbtn').onclick=function(){share(poll.title,'Anyone with this link can open this Sketch and vote.',poll.url||URL_,poll.needsPass)};
+  $('shcopy').onclick=function(){var i=$('shlink');i.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}this.textContent=ok?'Copied':'Press and hold the link to copy it'};
+  $('shclose').onclick=function(){$('sh').close()};
+  $('sh').onclick=function(e){if(e.target===this)this.close()};
+  function go(home,id,quiet){
+    if(busy||working)return;
+    if(!HOME&&dirty)drafts[SKETCH]=answers;
+    HOME=home;SKETCH=home?SKETCH:id;answers={};dirty=false;view='cal';hideTip();
+    if(!quiet)try{var p=home?{home:'1'}:id?{s:id}:{};if(EDIT)p.edit=EDIT;google.script.history.push(null,p)}catch(e){}
+    if(st||code)leave();else start();
+    scrollTo(0,0)}
+  function drawHome(list){
+    document.documentElement.dataset.theme='spirit';$('title').textContent='All Sketches';
+    var b=$('home');b.textContent='';b.hidden=false;
+    b.appendChild(el('p','soft',list.length?'Choose a Sketch to vote on days and times.':'There are no Sketches to show yet.'));
+    var bx=el('div','tools'),sb=mini('Share','Gives you a link to this home page.',function(){share('Spirit Sketch','Anyone with this link can see the list of Sketches.',URL_+'?home=1')});bx.appendChild(sb);b.appendChild(bx);
+    list.forEach(function(k){
+      var c=hint(el('div','card'),'One Sketch. Click its title to open it and vote.'),n=el('button','link',k.title),d=k.closes.split(' ')[0];n.type='button';
+      n.onclick=function(){go(false,k.id)};
+      var h2=el('h2');h2.appendChild(n);c.appendChild(h2);
+      var made=[k.by&&'by '+k.by,k.on&&'on '+fmt(k.on,{month:'long',day:'numeric',year:'numeric'})].filter(Boolean).join(' ');
+      if(made)c.appendChild(el('p','soft','Made '+made));
+      if(k.locked)c.appendChild(el('p','','Private: you’ll need its password.'+(k.closed?' Voting has closed.':'')));
+      else c.appendChild(el('p','',(k.voters===1?'1 person has':k.voters+' people have')+' voted. '+(k.times===1?'1 time':k.times+' times')+' to choose from. '+(k.closed?'Voting has closed.':d?'Vote by '+fmt(d,{weekday:'long',month:'long',day:'numeric'})+' at '+clock(k.closes.split(' ')[1]||'23:59')+'.':'Voting is open.')));
+      if(k.top)c.appendChild(el('p','','Leading time: '+fmt(k.top.date,{weekday:'short',month:'short',day:'numeric'})+', '+clock(k.top.start)+' ('+k.top.yes+' yes)'));
+      b.appendChild(c)})}
+  $('brand').onclick=function(){go(true)};
+  try{google.script.history.setChangeHandler(function(e){var p=e.location.parameter||{};go(!!p.home,p.s||'',true)})}catch(e){}
+  start();
+})();
+</script>
+</body>
+</html>
